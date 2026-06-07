@@ -1,4 +1,4 @@
-import { useQuery } from "@animaapp/playground-react-sdk";
+import { useLocalQuery } from "@/hooks/useLocalQuery";
 import { SectionHeader } from "@/components/SectionHeader";
 import { ProductCard } from "@/components/product/ProductCard";
 
@@ -101,31 +101,44 @@ const FALLBACK_PRODUCTS = [
 ];
 
 export const BestProductsSection = () => {
-  const { data: dbProducts, isPending } = useQuery("Product", {
-    orderBy: { reviewCount: "desc" },
-    limit: 6,
-  });
+  const { data: rawProducts } = useLocalQuery<{
+    id: string;
+    productName: string;
+    summary?: string;
+    consumerPrice: number;
+    salePrice: number;
+    discountRate: string;
+    imageSrc: string;
+    reviewCount: number;
+    hasGlobalIcon?: boolean;
+  }>("Product");
 
-  const products =
-    !isPending && dbProducts && dbProducts.length > 0
-      ? dbProducts.map((p) => ({
-          id: p.id,
-          badgeClassName: "top-1.5 md:top-3",
-          detailHref: `/product/detail/${p.id}`,
-          anchorName: `anchorBoxName_${p.id}`,
-          imageSrc: p.imageSrc,
-          productHref: "#",
-          productName: p.productName,
-          feature: p.summary ?? "",
-          consumerPrice: `${p.consumerPrice.toLocaleString()}원`,
-          salePrice: `${p.salePrice.toLocaleString()}원`,
-          discountRate: p.discountRate,
-          reviewCount: String(p.reviewCount),
-          globalIconSrc: p.hasGlobalIcon
-            ? "https://c.animaapp.com/mq38aucc9K75Xv/assets/icon_global_03.gif"
-            : undefined,
-        }))
-      : FALLBACK_PRODUCTS;
+  const products = rawProducts
+    .sort((a, b) => b.reviewCount - a.reviewCount)
+    .slice(0, 6)
+    .map((p) => ({
+      id: p.id,
+      badgeClassName: "top-1.5 md:top-3",
+      detailHref: `/product/detail/${p.id}`,
+      anchorName: `anchorBoxName_${p.id}`,
+      imageSrc: p.imageSrc,
+      productHref: "#",
+      productName: p.productName,
+      feature: p.summary ?? "",
+      consumerPrice:
+        typeof p.consumerPrice === "number"
+          ? `${p.consumerPrice.toLocaleString()}원`
+          : String(p.consumerPrice),
+      salePrice:
+        typeof p.salePrice === "number"
+          ? `${p.salePrice.toLocaleString()}원`
+          : String(p.salePrice),
+      discountRate: p.discountRate,
+      reviewCount: String(p.reviewCount),
+      globalIconSrc: p.hasGlobalIcon
+        ? "https://c.animaapp.com/mq38aucc9K75Xv/assets/icon_global_03.gif"
+        : undefined,
+    }));
 
   return (
     <section className="caret-transparent max-w-full outline-[3px] no-underline w-[1600px] mt-[100px] mx-auto md:mt-[150px]">
@@ -139,17 +152,11 @@ export const BestProductsSection = () => {
           imageSrc=""
           imageAlt="베스트 상품"
         />
-        {isPending ? (
-          <div className="flex justify-center items-center py-20 text-zinc-400 text-sm">
-            로딩 중...
-          </div>
-        ) : (
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-8 pl-0 md:grid-cols-3 md:gap-x-5 md:gap-y-10">
-            {products.slice(0, 6).map((p) => (
-              <ProductCard key={p.id} {...p} />
-            ))}
-          </ul>
-        )}
+        <ul className="grid grid-cols-2 gap-x-3 gap-y-8 pl-0 md:grid-cols-3 md:gap-x-5 md:gap-y-10">
+          {products.map((p) => (
+            <ProductCard key={p.id} {...p} />
+          ))}
+        </ul>
       </div>
     </section>
   );

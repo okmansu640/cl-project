@@ -18,6 +18,13 @@ You MUST maintain this file to track your work across messages. This is NON-NEGO
 </instructions>
 
 <changelog>
+## 2026-06-07 — 로컬 JSON fallback 시스템 구축
+- `src/data/` 폴더에 5개 JSON 파일 생성: heroSlides, products, productReviews, events, promoPopups
+- `src/hooks/useLocalQuery.ts` 생성: SDK 데이터 있으면 DB 우선, 없으면 JSON fallback 즉시 반환
+- HeroCarousel: `useQuery` → `useLocalQuery` 교체, `isPending` 제거 (항상 데이터 즉시 표시)
+- BestProductsSection, PhotoReviewSection, ProductListPage, EventPage, ProductDetailPage, MainContent: 동일 교체
+- 로컬(`npm run dev`) 환경에서도 로딩 없이 모든 섹션 즉시 렌더링 보장
+
 ## 2026-06-07 — Fix YoutubeShortsSection visual alignment
 - `items-end` → `items-center` on desktop+mobile flex track (active card now scales symmetrically)
 - iframe `md:z-[-1]` → `md:z-10`, image wrapper gets `relative z-0` so iframe renders above thumbnail

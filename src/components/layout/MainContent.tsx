@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useQuery } from "@animaapp/playground-react-sdk";
+import { useLocalQuery } from "@/hooks/useLocalQuery";
 import { PromoPopup } from "@/components/promo/PromoPopup";
 import { HeroCarousel } from "@/sections/HeroCarousel";
 import { YoutubeShortsSection } from "@/sections/YoutubeShortsSection";
@@ -14,7 +14,15 @@ import { InstagramSection } from "@/sections/InstagramSection";
 
 export const MainContent = () => {
   const [isPopupOpen, setIsPopupOpen] = useState(false);
-  const { data: popups } = useQuery("PromoPopup");
+  const { data: popups } = useLocalQuery<{
+    id: string;
+    title: string;
+    description: string;
+    primaryImageSrc: string;
+    secondaryImageSrc: string;
+    href: string;
+    linkText: string;
+  }>("PromoPopup");
 
   useEffect(() => {
     const hiddenUntil = localStorage.getItem("promoPopupHiddenUntil");

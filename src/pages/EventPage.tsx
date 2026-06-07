@@ -1,4 +1,4 @@
-import { useQuery } from "@animaapp/playground-react-sdk";
+import { useLocalQuery } from "@/hooks/useLocalQuery";
 import { SharedPageLayout } from "@/components/layout/SharedPageLayout";
 
 const FALLBACK_EVENTS = [
@@ -29,21 +29,25 @@ const FALLBACK_EVENTS = [
 ];
 
 export const EventPage = () => {
-  const { data: dbEvents, isPending } = useQuery("Event", {
-    orderBy: { date: "desc" },
-  });
+  const { data: rawEvents } = useLocalQuery<{
+    id: string;
+    title: string;
+    author: string;
+    date: string;
+    views: number;
+    no?: number;
+  }>("Event");
 
-  const events =
-    !isPending && dbEvents && dbEvents.length > 0
-      ? dbEvents.map((e, i) => ({
-          id: e.id,
-          no: dbEvents.length - i,
-          title: e.title,
-          author: e.author,
-          date: new Date(e.date).toISOString().slice(0, 10),
-          views: e.views,
-        }))
-      : FALLBACK_EVENTS;
+  const events = rawEvents
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .map((e, i) => ({
+      id: e.id,
+      no: e.no ?? rawEvents.length - i,
+      title: e.title,
+      author: e.author,
+      date: e.date.slice(0, 10),
+      views: e.views,
+    }));
 
   return (
     <SharedPageLayout>
@@ -65,57 +69,51 @@ export const EventPage = () => {
 
         {/* Table */}
         <div className="w-full overflow-x-auto">
-          {isPending ? (
-            <div className="flex justify-center items-center py-16 text-zinc-400 text-sm">
-              로딩 중...
-            </div>
-          ) : (
-            <table className="w-full text-sm text-zinc-700 border-t border-zinc-200">
-              <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500">
-                  <th className="py-3 px-3 text-center font-semibold w-14">
-                    번호
-                  </th>
-                  <th className="py-3 px-3 text-left font-semibold">제목</th>
-                  <th className="py-3 px-3 text-center font-semibold w-32 hidden md:table-cell">
-                    작성자
-                  </th>
-                  <th className="py-3 px-3 text-center font-semibold w-28 hidden md:table-cell">
-                    작성일
-                  </th>
-                  <th className="py-3 px-3 text-center font-semibold w-16 hidden md:table-cell">
-                    조회
-                  </th>
+          <table className="w-full text-sm text-zinc-700 border-t border-zinc-200">
+            <thead>
+              <tr className="border-b border-zinc-200 bg-zinc-50 text-xs text-zinc-500">
+                <th className="py-3 px-3 text-center font-semibold w-14">
+                  번호
+                </th>
+                <th className="py-3 px-3 text-left font-semibold">제목</th>
+                <th className="py-3 px-3 text-center font-semibold w-32 hidden md:table-cell">
+                  작성자
+                </th>
+                <th className="py-3 px-3 text-center font-semibold w-28 hidden md:table-cell">
+                  작성일
+                </th>
+                <th className="py-3 px-3 text-center font-semibold w-16 hidden md:table-cell">
+                  조회
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {events.map((ev) => (
+                <tr
+                  key={ev.id}
+                  className="border-b border-zinc-100 hover:bg-zinc-50 transition-colors cursor-pointer"
+                >
+                  <td className="py-4 px-3 text-center text-zinc-400 text-xs">
+                    {ev.no}
+                  </td>
+                  <td className="py-4 px-3">
+                    <span className="font-medium hover:text-zinc-500 transition-colors">
+                      {ev.title}
+                    </span>
+                  </td>
+                  <td className="py-4 px-3 text-center text-xs text-zinc-400 hidden md:table-cell">
+                    {ev.author}
+                  </td>
+                  <td className="py-4 px-3 text-center text-xs text-zinc-400 hidden md:table-cell">
+                    {ev.date}
+                  </td>
+                  <td className="py-4 px-3 text-center text-xs text-zinc-400 hidden md:table-cell">
+                    {ev.views}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {events.map((ev) => (
-                  <tr
-                    key={ev.id}
-                    className="border-b border-zinc-100 hover:bg-zinc-50 transition-colors cursor-pointer"
-                  >
-                    <td className="py-4 px-3 text-center text-zinc-400 text-xs">
-                      {ev.no}
-                    </td>
-                    <td className="py-4 px-3">
-                      <span className="font-medium hover:text-zinc-500 transition-colors">
-                        {ev.title}
-                      </span>
-                    </td>
-                    <td className="py-4 px-3 text-center text-xs text-zinc-400 hidden md:table-cell">
-                      {ev.author}
-                    </td>
-                    <td className="py-4 px-3 text-center text-xs text-zinc-400 hidden md:table-cell">
-                      {ev.date}
-                    </td>
-                    <td className="py-4 px-3 text-center text-xs text-zinc-400 hidden md:table-cell">
-                      {ev.views}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+              ))}
+            </tbody>
+          </table>
         </div>
 
         {/* Search */}

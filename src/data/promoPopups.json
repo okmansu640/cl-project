@@ -1,0 +1,11 @@
+[
+  {
+    "id": "popup1",
+    "title": "엑슬리퍼 특별 프로모션",
+    "description": "지금 바로 엑슬리퍼를 만나보세요. 건강한 발걸음의 시작!",
+    "primaryImageSrc": "https://c.animaapp.com/mq38aucc9K75Xv/assets/77643a5dbd6db5d70eca8f02b1646a89.png",
+    "secondaryImageSrc": "https://c.animaapp.com/mq38aucc9K75Xv/assets/77643a5dbd6db5d70eca8f02b1646a89.png",
+    "href": "/product/list",
+    "linkText": "상품 보러가기"
+  }
+]

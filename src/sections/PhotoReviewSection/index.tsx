@@ -1,4 +1,4 @@
-import { useQuery } from "@animaapp/playground-react-sdk";
+import { useLocalQuery } from "@/hooks/useLocalQuery";
 import { SectionHeader } from "@/components/SectionHeader";
 import { ReviewCard } from "@/sections/PhotoReviewSection/components/ReviewCard";
 import { useCarousel } from "@/hooks/useCarousel";
@@ -166,36 +166,35 @@ const VISIBLE_DESKTOP = 4;
 const VISIBLE_MOBILE = 2;
 
 export const PhotoReviewSection = () => {
-  const { data: dbReviews, isPending } = useQuery("ProductReview", {
-    orderBy: { date: "desc" },
-    limit: 8,
-  });
+  const { data: rawReviews } = useLocalQuery<{
+    id: string;
+    title: string;
+    content: string;
+    author: string;
+    date: string;
+    ratingImage: string;
+    productImage: string;
+    productName?: string;
+  }>("ProductReview");
 
-  const reviews =
-    !isPending && dbReviews && dbReviews.length > 0
-      ? dbReviews.map((r, i) => ({
-          id: r.id,
-          href: "#",
-          reviewImages: r.productImage ? [r.productImage] : [],
-          reviewImageAriaLabels: r.productImage ? ["1 / 1"] : [],
-          productImage: r.productImage,
-          hasReviewImages: (r.productImage ? "true" : "false") as
-            | "true"
-            | "false",
-          title: r.title,
-          content: r.content,
-          author: r.author,
-          date: new Date(r.date).toISOString().slice(0, 10),
-          ratingImage:
-            "https://c.animaapp.com/mq38aucc9K75Xv/assets/icon-star-rating5.svg",
-          ratingAlt: "5점",
-          productName: "",
-          ariaLabel: `${i + 1} / ${dbReviews.length}`,
-        }))
-      : FALLBACK_REVIEWS.map((r, i) => ({
-          ...r,
-          ariaLabel: `${i + 1} / ${FALLBACK_REVIEWS.length}`,
-        }));
+  const reviews = rawReviews.slice(0, 8).map((r, i) => ({
+    id: r.id,
+    href: "#",
+    reviewImages: r.productImage ? [r.productImage] : [],
+    reviewImageAriaLabels: r.productImage ? ["1 / 1"] : [],
+    productImage: r.productImage,
+    hasReviewImages: (r.productImage ? "true" : "false") as "true" | "false",
+    title: r.title,
+    content: r.content,
+    author: r.author,
+    date: r.date,
+    ratingImage:
+      r.ratingImage ||
+      "https://c.animaapp.com/mq38aucc9K75Xv/assets/icon-star-rating5.svg",
+    ratingAlt: "5점",
+    productName: r.productName ?? "",
+    ariaLabel: `${i + 1} / ${rawReviews.length}`,
+  }));
 
   const total = reviews.length;
   const { current, next, prev, go } = useCarousel({
@@ -222,122 +221,116 @@ export const PhotoReviewSection = () => {
         imageAlt=""
       />
 
-      {isPending ? (
-        <div className="flex justify-center items-center py-16 text-zinc-400 text-sm">
-          로딩 중...
-        </div>
-      ) : (
-        <div className="mt-4 relative">
-          {/* Desktop slider */}
-          <div className="hidden md:block overflow-hidden mx-5">
-            <div
-              className="flex transition-transform duration-500 ease-in-out"
-              style={{
-                transform: `translateX(-${current * (100 / VISIBLE_DESKTOP)}%)`,
-              }}
-            >
-              {reviews.map((r) => (
-                <div key={r.id} className="shrink-0 w-1/4 px-2">
-                  <ReviewCard
-                    ariaLabel={r.ariaLabel}
-                    href={r.href}
-                    reviewImages={r.reviewImages}
-                    reviewImageAriaLabels={r.reviewImageAriaLabels}
-                    productImage={r.productImage}
-                    hasReviewImages={r.hasReviewImages}
-                    title={r.title}
-                    content={r.content}
-                    author={r.author}
-                    date={r.date}
-                    ratingImage={r.ratingImage}
-                    ratingAlt={r.ratingAlt}
-                    productName={r.productName}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Mobile slider */}
-          <div className="block md:hidden overflow-hidden">
-            <div
-              className="flex transition-transform duration-500 ease-in-out"
-              style={{
-                transform: `translateX(-${mobileCarousel.current * (100 / VISIBLE_MOBILE)}%)`,
-              }}
-            >
-              {reviews.map((r) => (
-                <div key={r.id} className="shrink-0 w-1/2 px-1">
-                  <ReviewCard
-                    ariaLabel={r.ariaLabel}
-                    href={r.href}
-                    reviewImages={r.reviewImages}
-                    reviewImageAriaLabels={r.reviewImageAriaLabels}
-                    productImage={r.productImage}
-                    hasReviewImages={r.hasReviewImages}
-                    title={r.title}
-                    content={r.content}
-                    author={r.author}
-                    date={r.date}
-                    ratingImage={r.ratingImage}
-                    ratingAlt={r.ratingAlt}
-                    productName={r.productName}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Dots */}
-          <div className="flex justify-center gap-1.5 mt-6">
-            {Array.from({
-              length: Math.max(1, total - VISIBLE_DESKTOP + 1),
-            }).map((_, i) => (
-              <button
-                key={i}
-                onClick={() => {
-                  go(i);
-                  mobileCarousel.go(i);
-                }}
-                aria-label={`Go to slide ${i + 1}`}
-                className={`block h-1.5 rounded-full border border-zinc-900 transition-all duration-300 ${
-                  i === current ? "bg-zinc-900 w-4" : "bg-white w-1.5"
-                }`}
-              />
+      <div className="mt-4 relative">
+        {/* Desktop slider */}
+        <div className="hidden md:block overflow-hidden mx-5">
+          <div
+            className="flex transition-transform duration-500 ease-in-out"
+            style={{
+              transform: `translateX(-${current * (100 / VISIBLE_DESKTOP)}%)`,
+            }}
+          >
+            {reviews.map((r) => (
+              <div key={r.id} className="shrink-0 w-1/4 px-2">
+                <ReviewCard
+                  ariaLabel={r.ariaLabel}
+                  href={r.href}
+                  reviewImages={r.reviewImages}
+                  reviewImageAriaLabels={r.reviewImageAriaLabels}
+                  productImage={r.productImage}
+                  hasReviewImages={r.hasReviewImages}
+                  title={r.title}
+                  content={r.content}
+                  author={r.author}
+                  date={r.date}
+                  ratingImage={r.ratingImage}
+                  ratingAlt={r.ratingAlt}
+                  productName={r.productName}
+                />
+              </div>
             ))}
           </div>
-
-          {/* Nav buttons */}
-          <button
-            onClick={() => {
-              next();
-              mobileCarousel.next();
-            }}
-            aria-label="Next slide"
-            className="items-center flex h-9 w-9 justify-center absolute -translate-y-[calc(50%+16px)] z-10 rounded-full border border-zinc-300 bg-white hover:bg-zinc-100 transition-colors shadow -right-1 top-1/2 md:right-0"
-          >
-            <img
-              src="https://c.animaapp.com/mq38aucc9K75Xv/assets/icon-9.svg"
-              alt="Next"
-              className="h-4 w-4 object-contain"
-            />
-          </button>
-          <button
-            onClick={() => {
-              prev();
-              mobileCarousel.prev();
-            }}
-            aria-label="Previous slide"
-            className="items-center flex h-9 w-9 justify-center absolute -translate-y-[calc(50%+16px)] z-10 rounded-full border border-zinc-300 bg-white hover:bg-zinc-100 transition-colors shadow -left-1 top-1/2 md:left-0"
-          >
-            <img
-              src="https://c.animaapp.com/mq38aucc9K75Xv/assets/icon-10.svg"
-              alt="Prev"
-              className="h-4 w-4 object-contain"
-            />
-          </button>
         </div>
-      )}
+
+        {/* Mobile slider */}
+        <div className="block md:hidden overflow-hidden">
+          <div
+            className="flex transition-transform duration-500 ease-in-out"
+            style={{
+              transform: `translateX(-${mobileCarousel.current * (100 / VISIBLE_MOBILE)}%)`,
+            }}
+          >
+            {reviews.map((r) => (
+              <div key={r.id} className="shrink-0 w-1/2 px-1">
+                <ReviewCard
+                  ariaLabel={r.ariaLabel}
+                  href={r.href}
+                  reviewImages={r.reviewImages}
+                  reviewImageAriaLabels={r.reviewImageAriaLabels}
+                  productImage={r.productImage}
+                  hasReviewImages={r.hasReviewImages}
+                  title={r.title}
+                  content={r.content}
+                  author={r.author}
+                  date={r.date}
+                  ratingImage={r.ratingImage}
+                  ratingAlt={r.ratingAlt}
+                  productName={r.productName}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Dots */}
+        <div className="flex justify-center gap-1.5 mt-6">
+          {Array.from({
+            length: Math.max(1, total - VISIBLE_DESKTOP + 1),
+          }).map((_, i) => (
+            <button
+              key={i}
+              onClick={() => {
+                go(i);
+                mobileCarousel.go(i);
+              }}
+              aria-label={`Go to slide ${i + 1}`}
+              className={`block h-1.5 rounded-full border border-zinc-900 transition-all duration-300 ${
+                i === current ? "bg-zinc-900 w-4" : "bg-white w-1.5"
+              }`}
+            />
+          ))}
+        </div>
+
+        {/* Nav buttons */}
+        <button
+          onClick={() => {
+            next();
+            mobileCarousel.next();
+          }}
+          aria-label="Next slide"
+          className="items-center flex h-9 w-9 justify-center absolute -translate-y-[calc(50%+16px)] z-10 rounded-full border border-zinc-300 bg-white hover:bg-zinc-100 transition-colors shadow -right-1 top-1/2 md:right-0"
+        >
+          <img
+            src="https://c.animaapp.com/mq38aucc9K75Xv/assets/icon-9.svg"
+            alt="Next"
+            className="h-4 w-4 object-contain"
+          />
+        </button>
+        <button
+          onClick={() => {
+            prev();
+            mobileCarousel.prev();
+          }}
+          aria-label="Previous slide"
+          className="items-center flex h-9 w-9 justify-center absolute -translate-y-[calc(50%+16px)] z-10 rounded-full border border-zinc-300 bg-white hover:bg-zinc-100 transition-colors shadow -left-1 top-1/2 md:left-0"
+        >
+          <img
+            src="https://c.animaapp.com/mq38aucc9K75Xv/assets/icon-10.svg"
+            alt="Prev"
+            className="h-4 w-4 object-contain"
+          />
+        </button>
+      </div>
     </section>
   );
 };

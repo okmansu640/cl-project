@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useQuery } from "@animaapp/playground-react-sdk";
+import { useLocalQuery } from "@/hooks/useLocalQuery";
 import { HeroSlide } from "@/sections/HeroCarousel/components/HeroSlide";
 import { useCarousel } from "@/hooks/useCarousel";
 
@@ -175,24 +175,31 @@ const FALLBACK_SLIDES = [
 ];
 
 export const HeroCarousel = () => {
-  const { data: dbSlides } = useQuery("HeroSlide");
+  const { data: rawSlides } = useLocalQuery<{
+    id: string;
+    primaryImageUrl: string;
+    secondaryImageUrl: string;
+    title: string;
+    description: string;
+    buttonText: string;
+    href: string;
+    position: "left" | "center" | "right";
+    textAlign: "left" | "center" | "right";
+  }>("HeroSlide");
   const trackRef = useRef<HTMLDivElement>(null);
 
-  const slides =
-    dbSlides && dbSlides.length > 0
-      ? dbSlides.map((s, i) => ({
-          id: s.id,
-          ariaLabel: `${i + 1} / ${dbSlides.length}`,
-          href: s.href,
-          primaryImageUrl: s.primaryImageUrl,
-          secondaryImageUrl: s.secondaryImageUrl,
-          title: s.title,
-          description: s.description,
-          buttonText: s.buttonText,
-          position: "right" as const,
-          textAlign: "right" as const,
-        }))
-      : FALLBACK_SLIDES;
+  const slides = rawSlides.map((s, i) => ({
+    id: s.id,
+    ariaLabel: `${i + 1} / ${rawSlides.length}`,
+    href: s.href,
+    primaryImageUrl: s.primaryImageUrl,
+    secondaryImageUrl: s.secondaryImageUrl,
+    title: s.title,
+    description: s.description,
+    buttonText: s.buttonText,
+    position: s.position ?? ("right" as const),
+    textAlign: s.textAlign ?? ("right" as const),
+  }));
 
   const { current, next, prev, go } = useCarousel({
     total: slides.length,

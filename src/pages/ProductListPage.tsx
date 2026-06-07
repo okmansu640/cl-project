@@ -1,4 +1,4 @@
-import { useQuery } from "@animaapp/playground-react-sdk";
+import { useLocalQuery } from "@/hooks/useLocalQuery";
 import { SharedPageLayout } from "@/components/layout/SharedPageLayout";
 import { ProductCard } from "@/components/product/ProductCard";
 
@@ -101,28 +101,41 @@ const FALLBACK_PRODUCTS = [
 ];
 
 export const ProductListPage = () => {
-  const { data: dbProducts, isPending } = useQuery("Product");
+  const { data: rawProducts } = useLocalQuery<{
+    id: string;
+    productName: string;
+    summary?: string;
+    consumerPrice: number;
+    salePrice: number;
+    discountRate: string;
+    imageSrc: string;
+    reviewCount: number;
+    hasGlobalIcon?: boolean;
+  }>("Product");
 
-  const products =
-    !isPending && dbProducts && dbProducts.length > 0
-      ? dbProducts.map((p) => ({
-          id: p.id,
-          badgeClassName: "top-1.5 md:top-3",
-          detailHref: `/product/detail/${p.id}`,
-          anchorName: `anchorBoxName_${p.id}`,
-          imageSrc: p.imageSrc,
-          productHref: "#",
-          productName: p.productName,
-          feature: p.summary ?? "",
-          consumerPrice: `${p.consumerPrice.toLocaleString()}원`,
-          salePrice: `${p.salePrice.toLocaleString()}원`,
-          discountRate: p.discountRate,
-          reviewCount: String(p.reviewCount),
-          globalIconSrc: p.hasGlobalIcon
-            ? "https://c.animaapp.com/mq38aucc9K75Xv/assets/icon_global_03.gif"
-            : undefined,
-        }))
-      : FALLBACK_PRODUCTS;
+  const products = rawProducts.map((p) => ({
+    id: p.id,
+    badgeClassName: "top-1.5 md:top-3",
+    detailHref: `/product/detail/${p.id}`,
+    anchorName: `anchorBoxName_${p.id}`,
+    imageSrc: p.imageSrc,
+    productHref: "#",
+    productName: p.productName,
+    feature: p.summary ?? "",
+    consumerPrice:
+      typeof p.consumerPrice === "number"
+        ? `${p.consumerPrice.toLocaleString()}원`
+        : String(p.consumerPrice),
+    salePrice:
+      typeof p.salePrice === "number"
+        ? `${p.salePrice.toLocaleString()}원`
+        : String(p.salePrice),
+    discountRate: p.discountRate,
+    reviewCount: String(p.reviewCount),
+    globalIconSrc: p.hasGlobalIcon
+      ? "https://c.animaapp.com/mq38aucc9K75Xv/assets/icon_global_03.gif"
+      : undefined,
+  }));
 
   return (
     <SharedPageLayout>
@@ -143,7 +156,7 @@ export const ProductListPage = () => {
               엑슬리퍼 (Xlipper)
             </h1>
             <p className="text-sm text-zinc-400 mt-1">
-              총 {isPending ? "..." : products.length}개 상품
+              총 {products.length}개 상품
             </p>
           </div>
           <div className="hidden md:flex items-center gap-3 text-xs text-zinc-500">
@@ -156,17 +169,11 @@ export const ProductListPage = () => {
         </div>
 
         {/* Product grid */}
-        {isPending ? (
-          <div className="flex justify-center items-center py-20 text-zinc-400 text-sm">
-            로딩 중...
-          </div>
-        ) : (
-          <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8">
-            {products.map((p) => (
-              <ProductCard key={p.id} {...p} />
-            ))}
-          </ul>
-        )}
+        <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 gap-y-8">
+          {products.map((p) => (
+            <ProductCard key={p.id} {...p} />
+          ))}
+        </ul>
 
         {/* Pagination */}
         <div className="flex justify-center mt-12 gap-2">

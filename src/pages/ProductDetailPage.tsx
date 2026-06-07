@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import { useQuery } from "@animaapp/playground-react-sdk";
+import { useLocalQuery, useLocalQueryById } from "@/hooks/useLocalQuery";
 import { SharedPageLayout } from "@/components/layout/SharedPageLayout";
 
 const FALLBACK_PRODUCTS = [
@@ -177,7 +177,19 @@ const DEFAULT_COLORS = ["블랙", "화이트"];
 export const ProductDetailPage = () => {
   const { id } = useParams<{ id: string }>();
 
-  const { data: dbProduct, isPending } = useQuery("Product", id ?? "");
+  const { data: dbProduct, isPending } = useLocalQueryById<{
+    id: string;
+    productName: string;
+    summary?: string;
+    consumerPrice: number;
+    salePrice: number;
+    discountRate: string;
+    imageSrc: string;
+    reviewCount: number;
+    description?: string;
+    sizes?: string[];
+    colors?: string[];
+  }>("Product", id ?? "");
 
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
@@ -186,35 +198,30 @@ export const ProductDetailPage = () => {
     "detail" | "review" | "qna" | "delivery"
   >("detail");
 
-  // Resolve product: prefer DB, fall back to static list, finally first static item
-  const fallback =
-    FALLBACK_PRODUCTS.find((p) => p.id === id) ?? FALLBACK_PRODUCTS[0];
-
   const product = dbProduct
     ? {
         id: dbProduct.id,
         imageSrc: dbProduct.imageSrc,
         productName: dbProduct.productName,
         feature: dbProduct.summary ?? "",
-        consumerPrice: `${dbProduct.consumerPrice.toLocaleString()}원`,
-        salePrice: `${dbProduct.salePrice.toLocaleString()}원`,
+        consumerPrice:
+          typeof dbProduct.consumerPrice === "number"
+            ? `${dbProduct.consumerPrice.toLocaleString()}원`
+            : String(dbProduct.consumerPrice),
+        salePrice:
+          typeof dbProduct.salePrice === "number"
+            ? `${dbProduct.salePrice.toLocaleString()}원`
+            : String(dbProduct.salePrice),
         discountRate: dbProduct.discountRate,
         reviewCount: String(dbProduct.reviewCount),
-        description: dbProduct.summary ?? "",
-        sizes: DEFAULT_SIZES,
-        colors: DEFAULT_COLORS,
+        description:
+          (dbProduct as { description?: string }).description ??
+          dbProduct.summary ??
+          "",
+        sizes: (dbProduct as { sizes?: string[] }).sizes ?? DEFAULT_SIZES,
+        colors: (dbProduct as { colors?: string[] }).colors ?? DEFAULT_COLORS,
       }
-    : fallback;
-
-  if (isPending) {
-    return (
-      <SharedPageLayout>
-        <div className="flex justify-center items-center py-40 text-zinc-400 text-sm">
-          로딩 중...
-        </div>
-      </SharedPageLayout>
-    );
-  }
+    : FALLBACK_PRODUCTS[0];
 
   return (
     <SharedPageLayout>
@@ -469,17 +476,15 @@ function ProductReviewTab({
   productId: string;
   reviewCount: string;
 }) {
-  const { data: reviews, isPending } = useQuery("ProductReview", {
-    orderBy: { date: "desc" },
-  });
-
-  if (isPending) {
-    return (
-      <div className="flex justify-center items-center py-16 text-zinc-400 text-sm">
-        리뷰 로딩 중...
-      </div>
-    );
-  }
+  const { data: reviews } = useLocalQuery<{
+    id: string;
+    title: string;
+    content: string;
+    author: string;
+    date: string;
+    ratingImage: string;
+    productImage: string;
+  }>("ProductReview");
 
   if (!reviews || reviews.length === 0) {
     return (
